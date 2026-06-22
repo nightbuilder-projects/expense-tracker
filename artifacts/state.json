@@ -1,0 +1,9 @@
+{
+  "requirements": "## 概要\n日々の支出を記録・集計する単一ページアプリ。\n\n## 技術スタック\nVite + vanilla JS。外部UIライブラリ不可（素のCSS）。描画は main.js が #app を生成。\n\n## 受け入れ条件（すべて満たせば完成）\n- 品目名・金額・カテゴリを入力して追加でき、一覧に表示される\n- 各項目に削除ボタンがあり、押すと消える\n- 合計金額が常に画面上部に表示され、追加・削除に追従して更新される\n- リロードしても記録が残る（localStorage保存）\n\n## やらないこと\n- ログイン・バックエンド・外部APIは不要",
+  "iteration": 1,
+  "consecutive_ng": 0,
+  "last_ok_commit": "5b0a0d25ffa93cc8d08b8bfeaad807e1665fda7f",
+  "last_result": "OK: Transform the app into an expense tracker: remove Vite default content (hero, counter, links). Replace with input fields for 品目名 (text), 金額 (number), カテゴリ (text) and an '追加' button. Implement add functionality: on click, save item (with id, name, amount, category) to localStorage, then re-render item list and total amount. Show list of added items with their details and total expenditure at the top. On page load, read from localStorage and display existing items. / 要件通りViteのデフォルトコンテンツが削除され、支出管理アプリとして必要な入力フィールド、追加ボタン、合計表示、リスト表示の枠組みが実装されている。localStorageへの保存・読み込み機能も要件を満たしている。",
+  "feedback": "",
+  "finished": false
+}
