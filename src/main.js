@@ -1,60 +1,132 @@
 import './style.css'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import { setupCounter } from './counter.js'
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const ITEMS_KEY = 'expense-tracker-items';
 
-<div class="ticks"></div>
+function getItems() {
+  const stored = localStorage.getItem(ITEMS_KEY);
+  return stored ? JSON.parse(stored) : [];
+}
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+function saveItems(items) {
+  localStorage.setItem(ITEMS_KEY, JSON.stringify(items));
+}
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+function generateId() {
+  return Date.now() + Math.random().toString(36).substr(2, 9);
+}
 
-setupCounter(document.querySelector('#counter'))
+function addItem(name, amount, category) {
+  const items = getItems();
+  const newItem = {
+    id: generateId(),
+    name,
+    amount: Number(amount),
+    category
+  };
+  items.push(newItem);
+  saveItems(items);
+  return items;
+}
+
+function deleteItem(id) {
+  const items = getItems().filter(item => item.id !== id);
+  saveItems(items);
+  return items;
+}
+
+function calculateTotal(items) {
+  return items.reduce((sum, item) => sum + item.amount, 0);
+}
+
+function renderApp() {
+  const items = getItems();
+  const total = calculateTotal(items);
+
+  const app = document.querySelector('#app');
+  app.innerHTML = `
+    <div class="expense-tracker">
+      <h1 class="title">支出管理</h1>
+      <div class="total">
+        <span class="total-label">合計支出: </span>
+        <span class="total-amount">¥${total.toLocaleString()}</span>
+      </div>
+
+      <div class="input-form">
+        <input type="text" id="name" placeholder="品目名" class="input-field" />
+        <input type="number" id="amount" placeholder="金額" class="input-field" min="0" step="any" />
+        <input type="text" id="category" placeholder="カテゴリ" class="input-field" />
+        <button id="add-btn" class="btn">追加</button>
+      </div>
+
+      <div class="items-list">
+        ${items.length === 0 ? '<p class="empty-message">まだ登録がありません</p>' : items.map(item => `
+          <div class="item" data-id="${item.id}">
+            <div class="item-details">
+              <span class="item-name">${escapeHtml(item.name)}</span>
+              <span class="item-category">${escapeHtml(item.category)}</span>
+              <span class="item-amount">¥${item.amount.toLocaleString()}</span>
+            </div>
+            <button class="delete-btn" data-id="${item.id}">削除</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('add-btn').addEventListener('click', handleAdd);
+  const inputs = document.querySelectorAll('.input-field');
+  inputs.forEach(input => {
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleAdd();
+    });
+  });
+
+  document.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.dataset.id;
+      deleteItem(id);
+      renderApp();
+    });
+  });
+}
+
+function handleAdd() {
+  const nameInput = document.getElementById('name');
+  const amountInput = document.getElementById('amount');
+  const categoryInput = document.getElementById('category');
+
+  const name = nameInput.value.trim();
+  const amount = amountInput.value.trim();
+  const category = categoryInput.value.trim();
+
+  if (!name || !amount) {
+    alert('品目名と金額は必須です');
+    return;
+  }
+
+  const amountNum = parseFloat(amount);
+  if (isNaN(amountNum) || amountNum < 0) {
+    alert('有効な金額を入力してください');
+    return;
+  }
+
+  addItem(name, amountNum, category);
+  nameInput.value = '';
+  amountInput.value = '';
+  categoryInput.value = '';
+
+  renderApp();
+}
+
+function escapeHtml(text) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+document.addEventListener('DOMContentLoaded', renderApp);
